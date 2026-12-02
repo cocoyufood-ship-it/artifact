@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>筱惠專用 - 八字命理深度解析小工具</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Serif TC & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Lunar-JavaScript for accurate Solar-to-Lunar & 24 Solar Terms Bazi Calculation -->
+    <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                    },
+                    colors: {
+                        parchment: '#faf7f2',
+                        ink: '#2c2520',
+                        cinnabar: '#b83b2a',
+                        gold: '#c69c53',
+                        jade: '#3b6e5c',
+                        wood: '#2e7d32',
+                        fire: '#c62828',
+                        earth: '#8d6e63',
+                        metal: '#d4af37',
+                        water: '#1565c0',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f4efe6;
+            background-image: radial-gradient(#dcd3c3 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #2c2520;
+        }
+        .traditional-border {
+            border: 1px solid #d8ccb8;
+            box-shadow: 0 4px 20px -2px rgba(44, 37, 32, 0.08);
+        }
+        .pillar-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .pillar-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px -5px rgba(44, 37, 32, 0.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f4efe6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c6b8a1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cinnabar selection:text-white">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-ink text-parchment border-b-4 border-gold sticky top-0 z-30 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-cinnabar border-2 border-gold flex items-center justify-center text-white font-serif font-bold text-xl shadow-inner">
+                    命
+                </div>
+                <div>
+                    <h1 class="font-serif text-lg sm:text-xl font-bold tracking-wider text-gold">八字命理宗祖全書 · 量化解析系統</h1>
+                    <p class="text-xs text-stone-300">融合子平真詮、地支藏幹、夾拱暗祿與流年運勢</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 text-xs">
+                <span class="px-2.5 py-1 rounded-full bg-stone-800 border border-stone-600 text-gold">
+                    <i class="fa-solid fa-book-open mr-1"></i> 筱惠專用版
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Input Control Panel -->
+        <section class="bg-parchment rounded-2xl traditional-border p-5 sm:p-6">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-3 mb-4">
+                <h2 class="font-serif text-lg font-bold text-ink flex items-center">
+                    <i class="fa-solid fa-compass text-cinnabar mr-2"></i> 排盤生辰設定（依節氣與真太陽時概念校準）
+                </h2>
+                <button type="button" onclick="setDemoData()" class="text-xs text-cinnabar hover:underline flex items-center">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> 載入範例命盤
+                </button>
+            </div>
+
+            <form id="baziForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">命主稱呼 / 備註</label>
+                    <input type="text" id="userName" value="筱惠" placeholder="輸入姓名"
+                        class="w-full px-3 py-2.5 bg-white border border-stone-300 rounded-xl text-sm focus:outline-none focus:border-cinnabar focus:ring-1 focus:ring-cinnabar">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">性別（影響大運順逆）</label>
+                    <select id="gender" class="w-full px-3 py-2.5 bg-white border border-stone-300 rounded-xl text-sm focus:outline-none focus:border-cinnabar">
+                        <option value="0" selected>女命 (坤造)</option>
+                        <option value="1">男命 (乾造)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">國曆出生日期</label>
+                    <input type="date" id="birthDate" value="1992-08-15"
+                        class="w-full px-3 py-2.5 bg-white border border-stone-300 rounded-xl text-sm focus:outline-none focus:border-cinnabar">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">出生時辰（支援六字模糊排盤）</label>
+                    <select id="birthHour" class="w-full px-3 py-2.5 bg-white border border-stone-300 rounded-xl text-sm focus:outline-none focus:border-cinnabar">
+                        <option value="-1">未知時辰（僅排年月日六字）</option>
+                        <option value="0">子時 (23:00 - 00:59)</option>
+                        <option value="2">丑時 (01:00 - 02:59)</option>
+                        <option value="4">寅時 (03:00 - 04:59)</option>
+                        <option value="6">卯時 (05:00 - 06:59)</option>
+                        <option value="8">辰時 (07:00 - 08:59)</option>
+                        <option value="10" selected>巳時 (09:00 - 10:59)</option>
+                        <option value="12">午時 (11:00 - 12:59)</option>
+                        <option value="14">未時 (13:00 - 14:59)</option>
+                        <option value="16">申時 (15:00 - 16:59)</option>
+                        <option value="18">酉時 (17:00 - 18:59)</option>
+                        <option value="20">戌時 (19:00 - 20:59)</option>
+                        <option value="22">亥時 (21:00 - 22:59)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <button type="submit"
+                        class="w-full py-2.5 px-4 bg-cinnabar hover:bg-red-800 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer">
+                        <i class="fa-solid fa-yin-yang fa-spin-hover"></i>
+                        <span>立即排盤解析</span>
+                    </button>
+                </div>
+            </form>
+            <div id="statusMessage" class="hidden mt-3 p-3 rounded-xl text-xs bg-amber-50 border border-amber-300 text-amber-900"></div>
+        </section>
+
+        <!-- Result Dashboard (Hidden until calculated, auto-runs on load) -->
+        <div id="resultContainer" class="space-y-6">
+
+            <!-- Basic Info & Special Pattern Banner (夾拱字 / 格局提示) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 bg-parchment rounded-2xl traditional-border p-5 flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3 mb-3">
+                        <div>
+                            <span id="displayTitle" class="font-serif text-xl font-bold text-ink">命主：筱惠（坤造）</span>
+                            <span id="lunarDateText" class="block text-xs text-stone-500 mt-1">農曆：壬申年 七月 十七日 巳時</span>
+                        </div>
+                        <div class="text-right">
+                            <span id="solarTermText" class="inline-block px-3 py-1 rounded-lg bg-stone-200/70 text-stone-700 text-xs font-medium">
+                                節氣：立秋後
+                            </span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+                        <div class="bg-white p-2.5 rounded-xl border border-stone-200">
+                            <span class="text-stone-400 block">本命日元 (日主)</span>
+                            <span id="dayMasterBadge" class="font-serif text-lg font-bold text-cinnabar mt-0.5 block">丙火</span>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-stone-200">
+                            <span class="text-stone-400 block">胎元</span>
+                            <span id="taiYuanText" class="font-serif text-base font-bold text-ink mt-0.5 block">己亥</span>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-stone-200">
+                            <span class="text-stone-400 block">命宮</span>
+                            <span id="mingGongText" class="font-serif text-base font-bold text-ink mt-0.5 block">庚戌</span>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-stone-200">
+                            <span class="text-stone-400 block">日柱空亡</span>
+                            <span id="kongWangText" class="font-serif text-base font-bold text-ink mt-0.5 block">寅卯</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Special Arch/Clamp Detector (筆記重點：夾拱字 / 拱祿 / 拱貴) -->
+                <div class="bg-gradient-to-br from-stone-800 to-ink text-parchment rounded-2xl traditional-border p-5 flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -right-4 -bottom-4 text-7xl text-white/5 font-serif select-none">拱</div>
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gold flex items-center">
+                                <i class="fa-solid fa-gem mr-1.5"></i> 秘傳「夾拱字」暗能量偵測
+                            </span>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-gold/20 text-gold border border-gold/40">三命通會法</span>
+                        </div>
+                        <div id="archResultBox" class="text-sm leading-relaxed text-stone-200 mt-2">
+                            正在掃描相鄰柱位天干與地支夾拱關係...
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-stone-400 mt-3 pt-2 border-t border-stone-700">
+                        註：相鄰天干相同或地支隔位，常暗拱「祿神」或「天乙貴人」，為一般排盤易漏算之隱藏能量。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Four Pillars Table (四柱命盤 + 十神 + 地支藏幹 + 十二長生 + 神煞) -->
+            <section class="bg-parchment rounded-2xl traditional-border p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="font-serif text-lg font-bold text-ink flex items-center">
+                        <i class="fa-solid fa-table-columns text-cinnabar mr-2"></i> 四柱八字核心命盤（含地支藏幹與十二長生）
+                    </h3>
+                    <span class="text-xs text-stone-500">點擊地支藏幹可查看主氣、中氣、餘氣互動</span>
+                </div>
+
+                <div id="pillarsGrid" class="grid grid-cols-4 gap-2 sm:gap-4">
+                    <!-- Dynamic Pillars Rendered Here -->
+                </div>
+
+                <!-- Branches Interaction (刑沖合會) -->
+                <div class="mt-5 pt-4 border-t border-stone-200">
+                    <h4 class="text-xs font-bold text-stone-600 mb-2 flex items-center">
+                        <i class="fa-solid fa-link text-gold mr-1.5"></i> 原局天干五合與地支「刑沖合會」關係：
+                    </h4>
+                    <div id="interactionsList" class="flex flex-wrap gap-2">
+                        <!-- Dynamic badges -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quantitative Five Elements & Strength Analysis (量化五行與旺衰喜忌) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Five Elements Quantitative Bar -->
+                <section class="bg-parchment rounded-2xl traditional-border p-5 sm:p-6">
+                    <h3 class="font-serif text-lg font-bold text-ink mb-1 flex items-center">
+                        <i class="fa-solid fa-chart-pie text-cinnabar mr-2"></i> 量化五行能量分佈（含藏幹權重）
+                    </h3>
+                    <p class="text-xs text-stone-500 mb-4">依據天干透出與地支藏幹（主氣60%、中氣30%、餘氣10%）進行量化計算</p>
+
+                    <div id="fiveElementsBars" class="space-y-3.5">
+                        <!-- Dynamic progress bars -->
+                    </div>
+
+                    <div id="strengthSummary" class="mt-5 p-4 rounded-xl bg-white border border-stone-200 text-sm space-y-2">
+                        <!-- Strength & Useful Gods -->
+                    </div>
+                </section>
+
+                <!-- Comprehensive Destiny Reading Tabs (性格、事業財運、感情姻緣、2026流年運勢) -->
+                <section class="bg-parchment rounded-2xl traditional-border p-5 sm:p-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-serif text-lg font-bold text-ink flex items-center">
+                            <i class="fa-solid fa-scroll text-cinnabar mr-2"></i> 命理深度批註與流年指引
+                        </h3>
+                    </div>
+
+                    <!-- Tabs -->
+                    <div class="flex space-x-1 bg-stone-200/80 p-1 rounded-xl mb-4 text-xs font-bold">
+                        <button type="button" onclick="switchTab('personality')" id="tab-personality"
+                            class="tab-btn flex-1 py-2 px-2 rounded-lg bg-white text-cinnabar shadow-sm transition cursor-pointer">
+                            日主心性
+                        </button>
+                        <button type="button" onclick="switchTab('career')" id="tab-career"
+                            class="tab-btn flex-1 py-2 px-2 rounded-lg text-stone-600 hover:text-ink transition cursor-pointer">
+                            事業財運
+                        </button>
+                        <button type="button" onclick="switchTab('love')" id="tab-love"
+                            class="tab-btn flex-1 py-2 px-2 rounded-lg text-stone-600 hover:text-ink transition cursor-pointer">
+                            婚姻感情
+                        </button>
+                        <button type="button" onclick="switchTab('year2026')" id="tab-year2026"
+                            class="tab-btn flex-1 py-2 px-2 rounded-lg text-stone-600 hover:text-ink transition cursor-pointer">
+                            2026丙午流年
+                        </button>
+                    </div>
+
+                    <!-- Tab Content -->
+                    <div id="analysisContent" class="flex-grow bg-white rounded-xl border border-stone-200 p-4 text-sm leading-relaxed text-stone-700 space-y-3 overflow-y-auto max-h-96">
+                        <!-- Dynamic analysis text -->
+                    </div>
+
+                    <!-- Copy Report Button -->
+                    <div class="mt-4 flex justify-end">
+                        <button type="button" onclick="copyReport()"
+                            class="text-xs px-3.5 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-parchment flex items-center space-x-1.5 transition cursor-pointer">
+                            <i class="fa-regular fa-copy"></i>
+                            <span id="copyBtnText">複製完整命盤解析報告</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Da Yun (十年大運) Timeline -->
+            <section class="bg-parchment rounded-2xl traditional-border p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="font-serif text-lg font-bold text-ink flex items-center">
+                        <i class="fa-solid fa-timeline text-cinnabar mr-2"></i> 十年大運軌跡（點擊大運查看該十年運勢重點）
+                    </h3>
+                    <span id="startYunText" class="text-xs font-medium text-cinnabar bg-red-50 px-3 py-1 rounded-full border border-red-200">
+                        起運資訊
+                    </span>
+                </div>
+
+                <div id="daYunTimeline" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2.5">
+                    <!-- Dynamic Da Yun cards -->
+                </div>
+
+                <div id="daYunDetailBox" class="mt-4 p-4 rounded-xl bg-white border border-stone-200 text-sm text-stone-700">
+                    請點擊上方任一大運柱，查看該十年大運與您命局的十神互動解析。
+                </div>
+
+                <!-- Liu Nian (二十年流年運勢干支與解析) -->
+                <div class="mt-6 pt-5 border-t border-stone-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h4 class="font-serif text-base font-bold text-ink flex items-center">
+                            <i class="fa-solid fa-calendar-days text-cinnabar mr-2"></i> 連續「二十年流年運勢干支」與逐年解析（橫跨兩步大運）
+                        </h4>
+                        <span id="liuNianRangeLabel" class="text-xs text-stone-500">點擊下方任一流年查看詳細批註</span>
+                    </div>
+
+                    <div id="liuNianGrid" class="space-y-3">
+                        <!-- Dynamic 20 Liu Nian cards grouped by two 10-year Da Yun -->
+                    </div>
+
+                    <div id="liuNianDetailBox" class="mt-4 p-4 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-700 leading-relaxed">
+                        請選擇上方任一流年干支，查看該年天干地支、十神互動、地支刑沖合會與趨吉避凶建議。
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-ink text-stone-400 text-xs py-5 mt-8 border-t border-stone-800">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p>參考典籍：《淵海子平》、《三命通會》、《千里命稿》及量化命理研究筆記</p>
+            <p class="text-stone-500">命理解析旨在知命掌運、趨吉避凶，切勿迷信宿命。</p>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // 1. 命理基礎常數與典籍資料庫
+        // ==========================================
+        const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+        const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
+        const STEM_INFO = {
+            '甲': { element: '木', yinYang: '陽', color: 'text-wood', bg: 'bg-green-50', border: 'border-green-200', trait: '參天大樹，正直仁慈、有向上進取心與開創力，但有時較為固執、不善變通。' },
+            '乙': { element: '木', yinYang: '陰', color: 'text-wood', bg: 'bg-green-50', border: 'border-green-200', trait: '花草藤蔓，溫和柔順、適應力與協調性極強，善於借力使力，內心韌性十足。' },
+            '丙': { element: '火', yinYang: '陽', color: 'text-fire', bg: 'bg-red-50', border: 'border-red-200', trait: '太陽之火，熱情開朗、慷慨大方、光明磊落，具有感染力與領導魅力，偶爾急躁。' },
+            '丁': { element: '火', yinYang: '陰', color: 'text-fire', bg: 'bg-red-50', border: 'border-red-200', trait: '星光燈火，心思細膩、洞察力強、富有同情心與藝術靈感，外柔內剛且專注。' },
+            '戊': { element: '土', yinYang: '陽', color: 'text-earth', bg: 'bg-amber-50', border: 'border-amber-200', trait: '高山厚土，沉穩厚重、講求信用、包容力強，給人可靠的安全感，但容易顯得慢熱。' },
+            '己': { element: '土', yinYang: '陰', color: 'text-earth', bg: 'bg-amber-50', border: 'border-amber-200', trait: '田園沃土，多才多藝、務實內斂、善於規劃與培育人才，心思縝密但易多慮。' },
+            '庚': { element: '金', yinYang: '陽', color: 'text-metal', bg: 'bg-yellow-50', border: 'border-yellow-200', trait: '斧鉞剛金，果斷剛毅、講義氣、執行力強、愛恨分明，具改革精神與正義感。' },
+            '辛': { element: '金', yinYang: '陰', color: 'text-metal', bg: 'bg-yellow-50', border: 'border-yellow-200', trait: '珠玉首飾，氣質優雅、自尊心強、審美與邏輯俱佳，追求完美，對環境敏感。' },
+            '壬': { element: '金' === '水' ? '水' : '水', yinYang: '陽', color: 'text-water', bg: 'bg-blue-50', border: 'border-blue-200', trait: '江河大海，聰明機智、胸懷寬廣、善於變通與資源整合，行動力強但容易隨性。' },
+            '癸': { element: '水', yinYang: '陰', color: 'text-water', bg: 'bg-blue-50', border: 'border-blue-200', trait: '雨露甘霖，溫潤內斂、想像力豐富、直覺敏銳，善於以柔克剛，深藏不露。' }
+        };
+
+        // 地支藏幹 (主氣, 中氣, 餘氣) - 參考《三命通會》標準版
+        const HIDDEN_STEMS = {
+            '子': ['癸'],
+            '丑': ['己', '癸', '辛'],
+            '寅': ['甲', '丙', '戊'],
+            '卯': ['乙'],
+            '辰': ['戊', '乙', '癸'],
+            '巳': ['丙', '庚', '戊'],
+            '午': ['丁', '己'],
+            '未': ['己', '丁', '乙'],
+            '申': ['庚', '壬', '戊'],
+            '酉': ['辛'],
+            '戌': ['戊', '辛', '丁'],
+            '亥': ['壬', '甲']
+        };
+
+        const BRANCH_ELEMENT = {
+            '子': '水', '丑': '土', '寅': '木', '卯': '木', '辰': '土', '巳': '火',
+            '午': '火', '未': '土', '申': '金', '酉': '金', '戌': '土', '亥': '水'
+        };
+
+        const ELEMENT_COLORS = {
+            '木': { hex: '#2e7d32', bg: 'bg-green-600', light: 'bg-green-100 text-green-800 border-green-300' },
+            '火': { hex: '#c62828', bg: 'bg-red-600', light: 'bg-red-100 text-red-800 border-red-300' },
+            '土': { hex: '#8d6e63', bg: 'bg-amber-700', light: 'bg-amber-100 text-amber-900 border-amber-300' },
+            '金': { hex: '#d4af37', bg: 'bg-yellow-500', light: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
+            '水': { hex: '#1565c0', bg: 'bg-blue-600', light: 'bg-blue-100 text-blue-800 border-blue-300' }
+        };
+
+        // 十二長生表 (依據陽順陰逆)
+        const TWELVE_STAGES = ['長生', '沐浴', '冠帶', '臨官', '帝旺', '衰', '病', '死', '墓', '絕', '胎', '養'];
+        const CHANG_SHENG_START = {
+            '甲': 11, // 亥
+            '丙': 2,  // 寅
+            '戊': 2,  // 寅
+            '庚': 5,  // 巳
+            '壬': 8,  // 申
+            '乙': 6,  // 午 (逆)
+            '丁': 9,  // 酉 (逆)
+            '己': 9,  // 酉 (逆)
+            '辛': 0,  // 子 (逆)
+            '癸': 3   // 卯 (逆)
+        };
+
+        // 祿神與天乙貴人對照表 (用於偵測拱祿、拱貴)
+        const LU_SHEN = { '甲': '寅', '乙': '卯', '丙': '巳', '丁': '午', '戊': '巳', '己': '午', '庚': '申', '辛': '酉', '壬': '亥', '癸': '子' };
+        const TIAN_YI = {
+            '甲': ['丑', '未'], '戊': ['丑', '未'], '庚': ['丑', '未'],
+            '乙': ['子', '申'], '己': ['子', '申'],
+            '丙': ['亥', '酉'], '丁': ['亥', '酉'],
+            '壬': ['卯', '巳'], '癸': ['卯', '巳'],
+            '辛': ['午', '寅']
+        };
+
+        // 全域狀態儲存當前排盤結果
+        let currentAnalysis = null;
+        let currentTab = 'personality';
+
+        // ==========================================
+        // 2. 核心命理演算法
+        // ==========================================
+
+        // 計算十神
+        function getTenGod(dayStem, targetStem) {
+            if (!dayStem || !targetStem) return '';
+            const elements = ['木', '火', '土', '金', '水'];
+            const dInfo = STEM_INFO[dayStem];
+            const tInfo = STEM_INFO[targetStem];
+            const dIdx = elements.indexOf(dInfo.element);
+            const tIdx = elements.indexOf(tInfo.element);
+            const sameYinYang = dInfo.yinYang === tInfo.yinYang;
+
+            const diff = (tIdx - dIdx + 5) % 5;
+            if (diff === 0) return sameYinYang ? '比肩' : '劫財';
+            if (diff === 1) return sameYinYang ? '食神' : '傷官';
+            if (diff === 2) return sameYinYang ? '偏財' : '正財';
+            if (diff === 3) return sameYinYang ? '七殺' : '正官';
+            if (diff === 4) return sameYinYang ? '偏印' : '正印';
+            return '';
+        }
+
+        // 計算十二長生
+        function getTwelveStage(dayStem, branch) {
+            if (!dayStem || !branch) return '';
+            const startIdx = CHANG_SHENG_START[dayStem];
+            const bIdx = BRANCHES.indexOf(branch);
+            const isYang = STEM_INFO[dayStem].yinYang === '陽';
+            let offset = isYang ? (bIdx - startIdx + 12) % 12 : (startIdx - bIdx + 12) % 12;
+            return TWELVE_STAGES[offset];
+        }
+
+        // 依西元年份推算流年干支（立春後）
+        function getYearGanZhi(year) {
+            const stemIdx = (year - 4) % 10;
+            const branchIdx = (year - 4) % 12;
+            return STEMS[(stemIdx + 10) % 10] + BRANCHES[(branchIdx + 12) % 12];
+        }
+
+        // 偵測「夾拱字」（筆記重點：相鄰天干相同或地支夾拱出祿神/天乙貴人）
+        function detectArching(pillars, dayStem) {
+            const validPillars = pillars.filter(p => p.stem && p.branch);
+            const findings = [];
+
+            for (let i = 0; i < validPillars.length - 1; i++) {
+                const p1 = validPillars[i];
+                const p2 = validPillars[i + 1];
+                const b1Idx = BRANCHES.indexOf(p1.branch);
+                const b2Idx = BRANCHES.indexOf(p2.branch);
+
+                // 檢查地支是否隔一位（順隔或逆隔）
+                let archedBranch = null;
+                if ((b1Idx + 2) % 12 === b2Idx) {
+                    archedBranch = BRANCHES[(b1Idx + 1) % 12];
+                } else if ((b2Idx + 2) % 12 === b1Idx) {
+                    archedBranch = BRANCHES[(b2Idx + 1) % 12];
+                }
+
+                // 若兩柱地支相同（如雙午夾未、或兩干相同夾拱）
+                if (p1.stem === p2.stem && p1.branch === p2.branch) {
+                    const nextB = BRANCHES[(b1Idx + 1) % 12];
+                    archedBranch = nextB;
+                }
+
+                if (archedBranch) {
+                    const sameStemNote = (p1.stem === p2.stem) ? `且兩柱天干皆為「${p1.stem}」同氣相引，` : '';
+                    let specialType = '暗拱地支';
+                    if (LU_SHEN[dayStem] === archedBranch) {
+                        specialType = '★ 拱祿格（暗拱日主祿神）';
+                    } else if (TIAN_YI[dayStem] && TIAN_YI[dayStem].includes(archedBranch)) {
+                        specialType = '★ 拱貴格（暗拱天乙貴人）';
+                    }
+                    findings.push({
+                        pair: `${p1.name}(${p1.stem}${p1.branch})與${p2.name}(${p2.stem}${p2.branch})`,
+                        arched: archedBranch,
+                        type: specialType,
+                        desc: `${p1.name}與${p2.name}${sameStemNote}夾拱出「${archedBranch}」（藏幹：${HIDDEN_STEMS[archedBranch].join('、')}），構成【${specialType}】！`
+                    });
+                }
+            }
+
+            // 額外檢查相鄰天干相同但地支未隔一位的暗引現象
+            if (findings.length === 0) {
+                for (let i = 0; i < validPillars.length - 1; i++) {
+                    if (validPillars[i].stem === validPillars[i + 1].stem) {
+                        findings.push({
+                            pair: `${validPillars[i].name}與${validPillars[i + 1].name}`,
+                            arched: '同干雙透',
+                            type: '天干比肩暗引',
+                            desc: `${validPillars[i].name}與${validPillars[i + 1].name}天干同為「${validPillars[i].stem}」，具同氣相求之勢，若逢流年地支填實則能量倍增。`
+                        });
+                    }
+                }
+            }
+
+            return findings;
+        }
+
+        // 分析刑沖合會
+        function analyzeInteractions(pillars) {
+            const stems = pillars.map(p => p.stem).filter(Boolean);
+            const branches = pillars.map(p => p.branch).filter(Boolean);
+            const tags = [];
+
+            // 天干五合
+            const stemCombos = [
+                ['甲', '己', '甲己合化土'], ['乙', '庚', '乙庚合化金'],
+                ['丙', '辛', '丙辛合化水'], ['丁', '壬', '丁壬合化木'], ['戊', '癸', '戊癸合化火']
+            ];
+            stemCombos.forEach(([a, b, label]) => {
+                if (stems.includes(a) && stems.includes(b)) {
+                    tags.push({ text: `天干：${label}`, type: 'good' });
+                }
+            });
+
+            // 地支六合
+            const branchSixCombos = [
+                ['子', '丑', '子丑合土'], ['寅', '亥', '寅亥合木'], ['卯', '戌', '卯戌合火'],
+                ['辰', '酉', '辰酉合金'], ['巳', '申', '巳申合水'], ['午', '未', '午未合火土']
+            ];
+            branchSixCombos.forEach(([a, b, label]) => {
+                if (branches.includes(a) && branches.includes(b)) {
+                    tags.push({ text: `六合：${label}`, type: 'good' });
+                }
+            });
+
+            // 地支三合
+            const branchTriCombos = [
+                ['申', '子', '辰', '申子辰三合水局'], ['亥', '卯', '未', '亥卯未三合木局'],
+                ['寅', '午', '戌', '寅午戌三合火局'], ['巳', '酉', '丑', '巳酉丑三合金局']
+            ];
+            branchTriCombos.forEach(([a, b, c, label]) => {
+                if (branches.includes(a) && branches.includes(b) && branches.includes(c)) {
+                    tags.push({ text: `三合：${label}`, type: 'good' });
+                }
+            });
+
+            // 地支六沖
+            const branchClashes = [
+                ['子', '午', '子午相沖'], ['丑', '未', '丑未相沖'], ['寅', '申', '寅申相沖'],
+                ['卯', '酉', '卯酉相沖'], ['辰', '戌', '辰戌相沖'], ['巳', '亥', '巳亥相沖']
+            ];
+            branchClashes.forEach(([a, b, label]) => {
+                if (branches.includes(a) && branches.includes(b)) {
+                    tags.push({ text: `六沖：${label}`, type: 'warn' });
+                }
+            });
+
+            // 地支三刑 / 相害
+            const branchHarms = [
+                ['子', '未', '子未相害'], ['丑', '午', '丑午相害'], ['寅', '巳', '寅巳相刑害'],
+                ['卯', '辰', '卯辰相害'], ['申', '亥', '申亥相害'], ['酉', '戌', '酉戌相害']
+            ];
+            branchHarms.forEach(([a, b, label]) => {
+                if (branches.includes(a) && branches.includes(b)) {
+                    tags.push({ text: `刑害：${label}`, type: 'neutral' });
+                }
+            });
+
+            if (tags.length === 0) {
+                tags.push({ text: '原局干支氣場平和，無明顯劇烈沖戰', type: 'neutral' });
+            }
+            return tags;
+        }
+
+        // 量化五行得分與身強身弱判斷
+        function calculateQuantitativeElements(pillars, dayStem) {
+            const scores = { '木': 0, '火': 0, '土': 0, '金': 0, '水': 0 };
+
+            // 權重設計：月令地支權重最高(乘2.2)，其餘地支(1.2)，天干(1.0)
+            pillars.forEach((p, idx) => {
+                if (p.stem) {
+                    const el = STEM_INFO[p.stem].element;
+                    scores[el] += 10;
+                }
+                if (p.branch) {
+                    const mult = (idx === 1) ? 2.2 : 1.2; // 月柱得令權重
+                    const hStems = HIDDEN_STEMS[p.branch];
+                    const weights = hStems.length === 1 ? [1.0] : (hStems.length === 2 ? [0.7, 0.3] : [0.6, 0.3, 0.1]);
+                    hStems.forEach((hs, hIdx) => {
+                        const el = STEM_INFO[hs].element;
+                        scores[el] += 12 * mult * weights[hIdx];
+                    });
+                }
+            });
+
+            const total = Object.values(scores).reduce((a, b) => a + b, 0);
+            const percentages = {};
+            Object.keys(scores).forEach(k => {
+                percentages[k] = Math.round((scores[k] / total) * 100);
+            });
+
+            // 判斷身強/身弱 (同我 + 生我 vs 剋我 + 我生 + 我剋)
+            const elements = ['木', '火', '土', '金', '水'];
+            const dEl = STEM_INFO[dayStem].element;
+            const dIdx = elements.indexOf(dEl);
+            const resourceEl = elements[(dIdx + 4) % 5]; // 印星(生我)
+            const outputEl = elements[(dIdx + 1) % 5];   // 食傷(我生)
+            const wealthEl = elements[(dIdx + 2) % 5];   // 財星(我剋)
+            const officerEl = elements[(dIdx + 3) % 5];  // 官殺(剋我)
+
+            const supportPct = percentages[dEl] + percentages[resourceEl];
+            let status = '';
+            let favorable = [];
+            let unfavorable = [];
+
+            if (supportPct >= 52) {
+                status = '身強（得令得勢）';
+                favorable = [outputEl, wealthEl, officerEl];
+                unfavorable = [dEl, resourceEl];
+            } else if (supportPct <= 36) {
+                status = '身弱（需印比生扶）';
+                favorable = [resourceEl, dEl];
+                unfavorable = [officerEl, wealthEl, outputEl];
+            } else {
+                status = '中和偏平衡（隨運而轉）';
+                // 找出最弱的五行作為調候/平衡用神
+                const sorted = Object.entries(percentages).sort((a, b) => a[1] - b[1]);
+                favorable = [sorted[0][0], sorted[1][0]];
+                unfavorable = [sorted[4][0]];
+            }
+
+            return { scores, percentages, status, supportPct, favorable, unfavorable, dEl, resourceEl, outputEl, wealthEl, officerEl };
+        }
+
+        // ==========================================
+        // 3. 主排盤與渲染流程
+        // ==========================================
+        function runBaziCalculation() {
+            const userName = document.getElementById('userName').value.trim() || '命主';
+            const gender = parseInt(document.getElementById('gender').value, 10);
+            const birthDateVal = document.getElementById('birthDate').value;
+            const birthHour = parseInt(document.getElementById('birthHour').value, 10);
+
+            if (!birthDateVal) {
+                showStatus('請選擇有效的國曆出生日期！');
+                return;
+            }
+            hideStatus();
+
+            const [year, month, day] = birthDateVal.split('-').map(Number);
+            const calcHour = birthHour === -1 ? 12 : birthHour;
+
+            // 使用 Lunar-JavaScript 進行精準節氣八字排盤
+            const solar = Solar.fromYmdHms(year, month, day, calcHour, 30, 0);
+            const lunar = solar.getLunar();
+            const eightChar = lunar.getEightChar();
+
+            // 設定流派：晚子時算當天
+            eightChar.setSect(2);
+
+            const yearGan = eightChar.getYearGan();
+            const yearZhi = eightChar.getYearZhi();
+            const monthGan = eightChar.getMonthGan();
+            const monthZhi = eightChar.getMonthZhi();
+            const dayGan = eightChar.getDayGan();
+            const dayZhi = eightChar.getDayZhi();
+            const timeGan = birthHour === -1 ? '' : eightChar.getTimeGan();
+            const timeZhi = birthHour === -1 ? '' : eightChar.getTimeZhi();
+
+            const pillars = [
+                { name: '年柱', sub: '祖蔭/早年', stem: yearGan, branch: yearZhi },
+                { name: '月柱', sub: '提綱/青年', stem: monthGan, branch: monthZhi },
+                { name: '日柱', sub: '日元/夫妻', stem: dayGan, branch: dayZhi },
+                { name: '時柱', sub: '歸宿/晚年', stem: timeGan, branch: timeZhi }
+            ];
+
+            // 計算大運
+            const yun = eightChar.getYun(gender);
+            const daYunList = yun.getDaYun();
+
+            // 執行各項深度分析
+            const archFindings = detectArching(pillars, dayGan);
+            const interactions = analyzeInteractions(pillars);
+            const quant = calculateQuantitativeElements(pillars, dayGan);
+
+            currentAnalysis = {
+                userName, gender, year, month, day, birthHour,
+                lunar, eightChar, pillars, yun, daYunList,
+                archFindings, interactions, quant
+            };
+
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const { userName, gender, birthHour, lunar, eightChar, pillars, yun, daYunList, archFindings, interactions, quant } = currentAnalysis;
+
+            // 1. 基本資訊
+            const genderStr = gender === 1 ? '乾造（男命）' : '坤造（女命）';
+            document.getElementById('displayTitle').textContent = `命主：${userName}（${genderStr}）`;
+            const timeLabel = birthHour === -1 ? '未知時辰（六字排盤）' : `${eightChar.getTimeZhi()}時`;
+            document.getElementById('lunarDateText').textContent =
+                `農曆：${lunar.getYearInGanZhi()}年 ${lunar.getMonthInChinese()}月 ${lunar.getDayInChinese()} ${timeLabel}`;
+
+            const prevJie = lunar.getPrevJie();
+            document.getElementById('solarTermText').textContent =
+                `節氣：${prevJie.getName()} (${prevJie.getSolar().toYmd()})`;
+
+            const dayGan = pillars[2].stem;
+            const dInfo = STEM_INFO[dayGan];
+            const dmBadge = document.getElementById('dayMasterBadge');
+            dmBadge.textContent = `${dayGan}${dInfo.element} (${dInfo.yinYang}${dInfo.element})`;
+            dmBadge.className = `font-serif text-lg font-bold mt-0.5 block ${dInfo.color}`;
+
+            document.getElementById('taiYuanText').textContent = eightChar.getTaiYuan();
+            document.getElementById('mingGongText').textContent = eightChar.getMingGong();
+            document.getElementById('kongWangText').textContent = eightChar.getDayXunKong();
+
+            // 2. 夾拱字偵測結果
+            const archBox = document.getElementById('archResultBox');
+            if (archFindings.length > 0) {
+                archBox.innerHTML = archFindings.map(f =>
+                    `<div class="p-2.5 rounded-xl bg-white/10 border border-gold/30 mb-2">
+                        <div class="text-gold font-bold text-xs mb-0.5">${f.type}</div>
+                        <div class="text-xs text-stone-100">${f.desc}</div>
+                    </div>`
+                ).join('');
+            } else {
+                archBox.innerHTML = `<p class="text-xs text-stone-300">原局四柱相鄰干支無明顯隔位夾拱，命盤能量以明透之干支與地支藏幹為核心運作，格局清純直接。</p>`;
+            }
+
+            // 3. 四柱表格渲染
+            const pillarsGrid = document.getElementById('pillarsGrid');
+            pillarsGrid.innerHTML = pillars.map((p, idx) => {
+                if (!p.stem) {
+                    return `
+                        <div class="pillar-card bg-stone-100/80 rounded-2xl border border-dashed border-stone-300 p-3 sm:p-4 flex flex-col items-center justify-center text-center min-h-[260px]">
+                            <span class="text-xs font-bold text-stone-400">${p.name}</span>
+                            <span class="text-[11px] text-stone-400 mb-3">${p.sub}</span>
+                            <div class="text-stone-400 text-sm my-auto">時辰未輸入<br><span class="text-xs">(前六字推命模式)</span></div>
+                        </div>
+                    `;
+                }
+
+                const sInfo = STEM_INFO[p.stem];
+                const bEl = BRANCH_ELEMENT[p.branch];
+                const bColorClass = ELEMENT_COLORS[bEl].light;
+                const tenGod = idx === 2 ? '日主(元神)' : getTenGod(dayGan, p.stem);
+                const stage = getTwelveStage(dayGan, p.branch);
+                const hidden = HIDDEN_STEMS[p.branch];
+
+                const hiddenHtml = hidden.map((hs, hIdx) => {
+                    const role = hIdx === 0 ? '主' : (hIdx === 1 ? '中' : '餘');
+                    const hGod = getTenGod(dayGan, hs);
+                    const hColor = STEM_INFO[hs].color;
+                    return `
+                        <div class="flex items-center justify-between text-[11px] px-1.5 py-0.5 rounded bg-stone-50 border border-stone-100">
+                            <span class="font-bold ${hColor}">${hs}<span class="text-[9px] text-stone-400 ml-0.5">(${role})</span></span>
+                            <span class="text-stone-600">${hGod}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="pillar-card bg-white rounded-2xl border ${idx === 2 ? 'border-cinnabar ring-1 ring-cinnabar/30' : 'border-stone-200'} p-2.5 sm:p-4 flex flex-col items-center text-center shadow-sm">
+                        <span class="text-xs font-bold text-stone-500">${p.name}</span>
+                        <span class="text-[10px] text-stone-400 mb-1.5">${p.sub}</span>
+
+                        <!-- 十神 -->
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold mb-2 ${idx === 2 ? 'bg-cinnabar text-white' : 'bg-stone-100 text-stone-700'}">
+                            ${tenGod}
+                        </span>
+
+                        <!-- 天干 -->
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl ${sInfo.bg} border ${sInfo.border} flex flex-col items-center justify-center mb-1.5">
+                            <span class="font-serif text-2xl sm:text-3xl font-black ${sInfo.color}">${p.stem}</span>
+                        </div>
+
+                        <!-- 地支 -->
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center mb-2 ${bColorClass}">
+                            <span class="font-serif text-2xl sm:text-3xl font-black">${p.branch}</span>
+                        </div>
+
+                        <!-- 十二長生 -->
+                        <div class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md mb-2.5 w-full">
+                            長生：${stage}
+                        </div>
+
+                        <!-- 地支藏幹 -->
+                        <div class="w-full space-y-1 pt-2 border-t border-stone-100">
+                            <div class="text-[10px] text-stone-400 text-left">地支藏幹：</div>
+                            ${hiddenHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 4. 刑沖合會標籤
+            document.getElementById('interactionsList').innerHTML = interactions.map(item => {
+                let cls = 'bg-stone-100 text-stone-700 border-stone-300';
+                if (item.type === 'good') cls = 'bg-emerald-50 text-emerald-800 border-emerald-300';
+                if (item.type === 'warn') cls = 'bg-rose-50 text-rose-800 border-rose-300';
+                return `<span class="px-2.5 py-1 rounded-lg border text-xs font-medium ${cls}">${item.text}</span>`;
+            }).join('');
+
+            // 5. 量化五行能量條
+            const feContainer = document.getElementById('fiveElementsBars');
+            const feOrder = ['木', '火', '土', '金', '水'];
+            feContainer.innerHTML = feOrder.map(el => {
+                const pct = quant.percentages[el];
+                const barColor = ELEMENT_COLORS[el].bg;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="flex items-center">
+                                <span class="w-2.5 h-2.5 rounded-full ${barColor} mr-2"></span>
+                                ${el}行能量
+                            </span>
+                            <span>${pct}% ${pct === 0 ? '(極弱/缺)' : (pct >= 35 ? '(偏旺)' : '')}</span>
+                        </div>
+                        <div class="w-full bg-stone-200 rounded-full h-2.5 overflow-hidden">
+                            <div class="${barColor} h-2.5 rounded-full transition-all duration-500" style="width: ${Math.max(pct, 3)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 6. 身強身弱與喜用神總結
+            document.getElementById('strengthSummary').innerHTML = `
+                <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+                    <span class="text-stone-500 text-xs">日主旺衰量化評估：</span>
+                    <span class="font-bold text-cinnabar">${quant.status}（同黨佔比 ${quant.supportPct}%）</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+                    <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                        <span class="text-emerald-700 font-bold block mb-0.5"><i class="fa-solid fa-circle-check mr-1"></i>喜用神（開運五行）</span>
+                        <span class="text-emerald-900 font-serif font-bold text-sm">${quant.favorable.join('、')}</span>
+                    </div>
+                    <div class="p-2 rounded-lg bg-rose-50 border border-rose-200">
+                        <span class="text-rose-700 font-bold block mb-0.5"><i class="fa-solid fa-circle-xmark mr-1"></i>忌神（宜避五行）</span>
+                        <span class="text-rose-900 font-serif font-bold text-sm">${quant.unfavorable.join('、')}</span>
+                    </div>
+                </div>
+            `;
+
+            // 7. 渲染分析分頁
+            switchTab(currentTab);
+
+            // 8. 渲染十年大運
+            document.getElementById('startYunText').textContent =
+                `出生後 ${yun.getStartYear()} 年 ${yun.getStartMonth()} 個月起運`;
+
+            const daYunContainer = document.getElementById('daYunTimeline');
+            // 略過第0個童限，顯示未來8步大運
+            const validDaYun = daYunList.slice(1, 9);
+            daYunContainer.innerHTML = validDaYun.map((dy, i) => {
+                const gz = dy.getGanZhi();
+                const startYear = dy.getStartYear();
+                const startAge = dy.getStartAge();
+                const gan = gz[0];
+                const zhi = gz[1];
+                const god = getTenGod(dayGan, gan);
+                const isCurrent = (2026 >= startYear && 2026 < startYear + 10);
+
+                return `
+                    <button type="button" onclick="selectDaYun('${gz}', ${startYear}, ${startAge})"
+                        class="p-2.5 rounded-xl border text-center transition cursor-pointer flex flex-col items-center
+                        ${isCurrent ? 'bg-red-50 border-cinnabar ring-1 ring-cinnabar' : 'bg-white border-stone-200 hover:border-gold'}">
+                        <span class="text-[10px] text-stone-400">${startYear} (${startAge}歲)</span>
+                        <span class="text-[11px] font-bold text-stone-600 my-0.5">${god}</span>
+                        <span class="font-serif text-lg font-bold text-ink">${gz}</span>
+                        ${isCurrent ? '<span class="mt-1 text-[9px] px-1.5 py-0.2 bg-cinnabar text-white rounded">當前大運</span>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            // 自動選中2026年所處的大運
+            const activeDy = validDaYun.find(dy => 2026 >= dy.getStartYear() && 2026 < dy.getStartYear() + 10) || validDaYun[0];
+            if (activeDy) {
+                selectDaYun(activeDy.getGanZhi(), activeDy.getStartYear(), activeDy.getStartAge());
+            }
+        }
+
+        // ==========================================
+        // 4. 分頁內容與大運互動邏輯
+        // ==========================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn flex-1 py-2 px-2 rounded-lg text-stone-600 hover:text-ink transition cursor-pointer';
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = 'tab-btn flex-1 py-2 px-2 rounded-lg bg-white text-cinnabar shadow-sm transition cursor-pointer';
+            }
+
+            if (!currentAnalysis) return;
+            const { pillars, quant, gender, archFindings } = currentAnalysis;
+            const dayGan = pillars[2].stem;
+            const dayZhi = pillars[2].branch;
+            const monthZhi = pillars[1].branch;
+            const monthMainStem = HIDDEN_STEMS[monthZhi][0];
+            const monthGod = getTenGod(dayGan, monthMainStem);
+            const dInfo = STEM_INFO[dayGan];
+
+            const contentBox = document.getElementById('analysisContent');
+
+            if (tabName === 'personality') {
+                contentBox.innerHTML = `
+                    <div class="p-3 rounded-lg bg-stone-50 border border-stone-200">
+                        <div class="font-bold text-ink mb-1">【日元本質：${dayGan}${dInfo.element}】</div>
+                        <p>${dInfo.trait}</p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-stone-50 border border-stone-200">
+                        <div class="font-bold text-ink mb-1">【月令提綱格局：${monthGod}格】</div>
+                        <p>您的月支為「${monthZhi}」，主氣藏幹為「${monthMainStem}」，在八字中立為<strong>${monthGod}</strong>。月令掌握先天八字近五成氣場，這賦予您鮮明的「${monthGod}」特質：注重實效、有自己的處事原則與核心競爭力。</p>
+                    </div>
+                    <p class="text-xs text-stone-500">💡 調候與心性建議：由於命局評估為<strong>${quant.status}</strong>，日常生活中多接觸「${quant.favorable.join('、')}」屬性的環境與色彩，有助於思緒清晰、情緒穩定。</p>
+                `;
+            } else if (tabName === 'career') {
+                contentBox.innerHTML = `
+                    <div class="p-3 rounded-lg bg-stone-50 border border-stone-200">
+                        <div class="font-bold text-ink mb-1">【事業發展與財富密碼】</div>
+                        <p>命局中以<strong>${quant.wealthEl}行</strong>為財星，以<strong>${quant.officerEl}行</strong>為官殺（事業與名望）。目前原局財星能量佔比為 <strong>${quant.percentages[quant.wealthEl]}%</strong>，官殺能量佔比為 <strong>${quant.percentages[quant.officerEl]}%</strong>。</p>
+                    </div>
+                    <p>• <strong>適合領域：</strong>建議優先考慮與喜用神（<strong>${quant.favorable.join('、')}</strong>）相關的行業或職能。例如：木主文教設計、火主AI科技傳媒、土主房產顧問整合、金主金融精密管理、水主貿易物流與資訊流動。</p>
+                    <p>• <strong>求財策略：</strong>${quant.supportPct >= 52 ? '您日主強旺，能擔大財大任，適合主動開拓、專案主導或技術變現，逢食傷與財星流年大有斬獲。' : '您心思細膩，適合透過專業技術、團隊合作或穩健理財累積財富，借助貴人（印星）與夥伴（比劫）之力最能事半功倍。'}</p>
+                `;
+            } else if (tabName === 'love') {
+                const spouseElement = gender === 1 ? quant.wealthEl : quant.officerEl;
+                const spouseLabel = gender === 1 ? '財星（妻星）' : '官殺（夫星）';
+                contentBox.innerHTML = `
+                    <div class="p-3 rounded-lg bg-stone-50 border border-stone-200">
+                        <div class="font-bold text-ink mb-1">【夫妻宮與感情互動解析】</div>
+                        <p>您的日支（夫妻宮）為「<strong>${dayZhi}</strong>」，內藏【${HIDDEN_STEMS[dayZhi].join('、')}】，對應十神為【${HIDDEN_STEMS[dayZhi].map(s => getTenGod(dayGan, s)).join('、')}】。</p>
+                    </div>
+                    <p>• <strong>配偶星狀態：</strong>命理中以<strong>${spouseLabel}（${spouseElement}行）</strong>代表另一半緣分。原局中${spouseElement}行能量佔 <strong>${quant.percentages[spouseElement]}%</strong>。</p>
+                    <p>• <strong>相處之道：</strong>夫妻宮坐${dayZhi}，代表您內心渴望既能心靈契合、又能相互扶持的伴侶。若原局地支有「六合」或「三合」，感情互動較為融洽；若逢「六沖」，則建議在相處上多留給彼此獨立空間，聚少離多反而能增進感情。</p>
+                `;
+            } else if (tabName === 'year2026') {
+                // 2026 丙午年解析
+                const god2026Gan = getTenGod(dayGan, '丙');
+                const god2026Zhi = getTenGod(dayGan, '丁');
+                const stage2026 = getTwelveStage(dayGan, '午');
+                const isFireFav = quant.favorable.includes('火');
+
+                contentBox.innerHTML = `
+                    <div class="p-3 rounded-lg bg-red-50 border border-red-200">
+                        <div class="font-bold text-cinnabar mb-1">【2026 丙午年（火旺之年）流年總斷】</div>
+                        <p>2026歲次<strong>丙午</strong>，天干丙火（<strong>${god2026Gan}</strong>）、地支午火（藏丁火<strong>${god2026Zhi}</strong>與己土），流年納音天河水，實為上下皆火的強旺之年，在您日主十二長生中落入「<strong>${stage2026}</strong>」位。</p>
+                    </div>
+                    <p>• <strong>流年運勢關鍵：</strong>${isFireFav
+                        ? '「火」正是您的喜用神！2026丙午年火力充沛，代表今年行動力與貴人運同步高漲，特別適合拓展人脈、發表作品、技術合作或爭取重要舞台，宜把握時機主動出擊。'
+                        : '原局火氣已足或喜水木金調候，2026丙午年火勢極旺，行事宜保持冷靜與耐心，避免衝動決策或過度勞累；日常可多補水（多喝水、親近水景、使用藍黑色系）以達到五行調候平衡。'}</p>
+                    ${archFindings.length > 0 ? `<p>• <strong>暗拱能量引動：</strong>您命帶「${archFindings[0].type}」，逢流年干支引動時，往往能獲得意想不到的暗中助力與資源串聯。</p>` : ''}
+                `;
+            }
+        }
+
+        // 點擊十年大運卡片，更新大運解析並同步展開連續二十年流年
+        function selectDaYun(gz, startYear, startAge) {
+            if (!currentAnalysis) return;
+            const { pillars, quant } = currentAnalysis;
+            const dayGan = pillars[2].stem;
+            const gan = gz[0];
+            const zhi = gz[1];
+            const ganGod = getTenGod(dayGan, gan);
+            const zhiMain = HIDDEN_STEMS[zhi][0];
+            const zhiGod = getTenGod(dayGan, zhiMain);
+            const stage = getTwelveStage(dayGan, zhi);
+
+            const isFavGan = quant.favorable.includes(STEM_INFO[gan].element);
+            const isFavZhi = quant.favorable.includes(BRANCH_ELEMENT[zhi]);
+
+            let trendNote = '';
+            if (isFavGan && isFavZhi) {
+                trendNote = '此步大運干支皆為命局「喜用神」，屬於順風順水、事半功倍的黃金十年，宜積極把握機遇、開拓版圖。';
+            } else if (isFavGan || isFavZhi) {
+                trendNote = '此步大運半喜半忌，機遇與考驗並存；前半段或後半段各有發揮空間，建議穩紮穩打、借力使力。';
+            } else {
+                trendNote = '此步大運為磨練與沉潛期，外在環境變動較多，適合深耕專業、保守理財與修心養性，靜待良機。';
+            }
+
+            document.getElementById('daYunDetailBox').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-stone-100">
+                    <span class="font-serif font-bold text-base text-cinnabar">大運【${gz}】運勢詳批（${startYear}年 ～ ${startYear + 9}年 · ${startAge}～${startAge + 9}歲）</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">十二長生：${stage}</span>
+                </div>
+                <p class="mb-1.5">• <strong>大運十神組合：</strong>天干透出<strong>${ganGod}</strong>（${gan}${STEM_INFO[gan].element}），地支主氣為<strong>${zhiGod}</strong>（${zhi}${BRANCH_ELEMENT[zhi]}，藏干：${HIDDEN_STEMS[zhi].join('、')}）。</p>
+                <p>• <strong>十年總體格局評估：</strong>${trendNote}</p>
+            `;
+
+            // 同步渲染此大運及下一大運共二十年流年
+            renderLiuNianGrid(gz, startYear, startAge);
+        }
+
+        // 渲染指定大運起算連續二十年（橫跨兩步大運）的流年卡片
+        function renderLiuNianGrid(daYunGz, startYear, startAge) {
+            const { pillars, quant, daYunList } = currentAnalysis;
+            const dayGan = pillars[2].stem;
+            const liuNianGrid = document.getElementById('liuNianGrid');
+
+            // 尋找緊接在後的下一個十年大運干支
+            const validDaYun = daYunList.slice(1, 10);
+            const currentIdx = validDaYun.findIndex(dy => dy.getStartYear() === startYear);
+            const nextDaYun = (currentIdx !== -1 && validDaYun[currentIdx + 1]) ? validDaYun[currentIdx + 1] : null;
+            const nextDaYunGz = nextDaYun ? nextDaYun.getGanZhi() : getYearGanZhi(startYear + 10);
+
+            document.getElementById('liuNianRangeLabel').textContent = `${startYear}年 ～ ${startYear + 19}年（共二十年流年）`;
+
+            let defaultTargetYear = startYear;
+            let defaultDaYunGz = daYunGz;
+
+            // 輔助函式：產生單組十年（前十年或後十年）的流年卡片網格
+            const buildDecadeBlock = (decadeIndex, currentPeriodDaYunGz) => {
+                const offsetBase = decadeIndex * 10;
+                const periodStart = startYear + offsetBase;
+                const periodEnd = periodStart + 9;
+                const labelTitle = decadeIndex === 0
+                    ? `前十年（${periodStart}～${periodEnd}年 · 大運【${currentPeriodDaYunGz}】）`
+                    : `後十年（${periodStart}～${periodEnd}年 · 邁入大運【${currentPeriodDaYunGz}】）`;
+
+                let cardsHtml = '';
+                for (let i = 0; i < 10; i++) {
+                    const yr = periodStart + i;
+                    const age = startAge + offsetBase + i;
+                    const yrGz = getYearGanZhi(yr);
+                    const yrGan = yrGz[0];
+                    const yrZhi = yrGz[1];
+                    const yrGod = getTenGod(dayGan, yrGan);
+                    const is2026 = (yr === 2026);
+                    if (is2026) {
+                        defaultTargetYear = yr;
+                        defaultDaYunGz = currentPeriodDaYunGz;
+                    }
+
+                    const isFav = quant.favorable.includes(STEM_INFO[yrGan].element) ||
+                                  quant.favorable.includes(BRANCH_ELEMENT[yrZhi]);
+
+                    cardsHtml += `
+                        <button type="button" id="ln-btn-${yr}" onclick="selectLiuNian(${yr}, ${age}, '${currentPeriodDaYunGz}')"
+                            class="ln-btn p-2 rounded-xl border text-center transition cursor-pointer flex flex-col items-center relative
+                            ${is2026 ? 'bg-amber-50 border-cinnabar ring-1 ring-cinnabar' : 'bg-white border-stone-200 hover:border-gold'}">
+                            <span class="text-[10px] text-stone-500 font-medium">${yr}年</span>
+                            <span class="text-[9px] text-stone-400">${age}歲</span>
+                            <span class="text-[10px] font-bold ${isFav ? 'text-emerald-700' : 'text-stone-600'} mt-0.5">${yrGod}</span>
+                            <span class="font-serif text-base font-bold text-ink leading-tight">${yrGz}</span>
+                            ${is2026 ? '<span class="mt-0.5 text-[8px] px-1 bg-cinnabar text-white rounded">今年</span>' : ''}
+                        </button>
+                    `;
+                }
+
+                return `
+                    <div class="p-3 rounded-xl bg-stone-100/60 border border-stone-200/80">
+                        <div class="text-xs font-bold text-stone-600 mb-2 flex items-center justify-between">
+                            <span><i class="fa-solid fa-compass text-gold mr-1.5"></i>${labelTitle}</span>
+                            <span class="text-[11px] font-normal text-stone-400">綠字為喜用十神流年</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            };
+
+            liuNianGrid.innerHTML = buildDecadeBlock(0, daYunGz) + buildDecadeBlock(1, nextDaYunGz);
+            selectLiuNian(defaultTargetYear, startAge + (defaultTargetYear - startYear), defaultDaYunGz);
+        }
+
+        // 點擊單一流年，解析流年天干地支、地支藏幹與原局互動
+        function selectLiuNian(year, age, daYunGz) {
+            if (!currentAnalysis) return;
+
+            // 高亮選中的流年按鈕
+            document.querySelectorAll('.ln-btn').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-gold', 'bg-amber-50/70');
+            });
+            const activeBtn = document.getElementById(`ln-btn-${year}`);
+            if (activeBtn) {
+                activeBtn.classList.add('ring-2', 'ring-gold', 'bg-amber-50/70');
+            }
+
+            const { pillars, quant } = currentAnalysis;
+            const dayGan = pillars[2].stem;
+            const dayZhi = pillars[2].branch;
+            const monthZhi = pillars[1].branch;
+            const yrGz = getYearGanZhi(year);
+            const yrGan = yrGz[0];
+            const yrZhi = yrGz[1];
+
+            const ganElement = STEM_INFO[yrGan].element;
+            const zhiElement = BRANCH_ELEMENT[yrZhi];
+            const ganGod = getTenGod(dayGan, yrGan);
+            const hiddenList = HIDDEN_STEMS[yrZhi];
+            const hiddenStr = hiddenList.map((s, idx) => {
+                const role = idx === 0 ? '主氣' : (idx === 1 ? '中氣' : '餘氣');
+                return `${s}(${role}·${getTenGod(dayGan, s)})`;
+            }).join('、');
+
+            const stage = getTwelveStage(dayGan, yrZhi);
+            const isGanFav = quant.favorable.includes(ganElement);
+            const isZhiFav = quant.favorable.includes(zhiElement);
+
+            // 檢查流年地支與原局四柱地支的刑沖合關係
+            const branchNotes = [];
+            const sixCombos = { '子': '丑', '丑': '子', '寅': '亥', '亥': '寅', '卯': '戌', '戌': '卯', '辰': '酉', '酉': '辰', '巳': '申', '申': '巳', '午': '未', '未': '午' };
+            const sixClashes = { '子': '午', '午': '子', '丑': '未', '未': '丑', '寅': '申', '申': '寅', '卯': '酉', '酉': '卯', '辰': '戌', '戌': '辰', '巳': '亥', '亥': '巳' };
+
+            pillars.forEach(p => {
+                if (!p.branch) return;
+                if (sixCombos[yrZhi] === p.branch) {
+                    branchNotes.push(`✨ 與${p.name}「${p.branch}」構成<strong>${yrZhi}${p.branch}六合</strong>（主貴人合助、人際與合作機會增加）`);
+                }
+                if (sixClashes[yrZhi] === p.branch) {
+                    branchNotes.push(`⚠️ 與${p.name}「${p.branch}」構成<strong>${yrZhi}${p.branch}相沖</strong>（${p.name === '日柱' ? '沖夫妻宮，感情或居住環境易有變動' : '沖動該宮位，宜主動求變、外出走動或調整規劃'}）`);
+                }
+                if (yrZhi === p.branch) {
+                    branchNotes.push(`● 與${p.name}「${p.branch}」<strong>伏吟（值太歲）</strong>（該宮位事務重複出現或思慮較多，宜保持耐心）`);
+                }
+            });
+
+            // 檢查流年天干與原局天干五合
+            const stemCombos = { '甲': '己', '己': '甲', '乙': '庚', '庚': '乙', '丙': '辛', '辛': '丙', '丁': '壬', '壬': '丁', '戊': '癸', '癸': '戊' };
+            pillars.forEach(p => {
+                if (p.stem && stemCombos[yrGan] === p.stem) {
+                    branchNotes.push(`✨ 流年天干「${yrGan}」與${p.name}「${p.stem}」構成<strong>${yrGan}${p.stem}五合</strong>（${p.name === '日柱' ? '日主逢合，易有重要契約、合作或感情緣分牽動' : '外部資源或人脈主動來合'}）`);
+                }
+            });
+
+            // 十神流年重點提示
+            const tenGodAdvice = {
+                '比肩': '同儕互動與競爭並存，適合團隊協作、拓展人脈，財務上宜做好預算分配，避免盲目借貸。',
+                '劫財': '社交活動頻繁、開銷容易增加，事業上宜主動作為並與可靠夥伴分潤，忌衝動投資。',
+                '食神': '才華表現與福氣提升之年，思緒活絡、利於學習創作、享受生活與口碑累積。',
+                '傷官': '突破框架與創新變革之年，表達慾與行動力強，適合技術研發或轉型，但職場溝通宜多些圓融。',
+                '偏財': '靈活求財與商業機遇增多，有意外收穫或副業發展空間，見好就收最能守住財富。',
+                '正財': '務實耕耘與穩定收穫之年，工作回報踏實，適合資產配置、儲蓄與經營長期關係。',
+                '七殺': '魄力與挑戰並存之年，壓力往往伴隨權責提升或事業突破，保持專注可化壓力為權威。',
+                '正官': '名望提升、制度化發展之年，利於升遷考績、建立專業形象，單身者亦有助於正緣桃花。',
+                '偏印': '直覺敏銳、適合鑽研冷門專業或身心靈領域，思考深沉，注意作息規律與適度抒壓。',
+                '正印': '貴人提攜與學業進修之年，長輩或主管助力明顯，心態較為安穩，適合累積實力與規劃長遠藍圖。'
+            };
+
+            let luckBadge = '';
+            if (isGanFav && isZhiFav) {
+                luckBadge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">★ 干支皆喜用 · 順勢大展拳腳</span>';
+            } else if (isGanFav || isZhiFav) {
+                luckBadge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">◐ 半喜半忌 · 把握有利時機</span>';
+            } else {
+                luckBadge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-200 text-stone-700 border border-stone-300">● 沉潛修煉 · 穩守待時</span>';
+            }
+
+            document.getElementById('liuNianDetailBox').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-stone-200">
+                    <div>
+                        <span class="font-serif font-bold text-base text-cinnabar">${year} 歲次【${yrGz}】流年（虛歲 ${age} 歲）</span>
+                        <span class="text-xs text-stone-500 ml-2">大運【${daYunGz}】轄下</span>
+                    </div>
+                    ${luckBadge}
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm mb-3">
+                    <div class="bg-white p-2.5 rounded-lg border border-stone-200">
+                        <span class="text-stone-400 block text-xs">流年干支與十二長生：</span>
+                        <span class="font-bold text-ink">天干「${yrGan}${ganElement}」(${ganGod}) ／ 地支「${yrZhi}${zhiElement}」· 長生落【${stage}】</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border border-stone-200">
+                        <span class="text-stone-400 block text-xs">流年地支藏幹（暗藏能量）：</span>
+                        <span class="font-medium text-ink">${hiddenStr}</span>
+                    </div>
+                </div>
+                <div class="space-y-1.5 text-xs sm:text-sm text-stone-700">
+                    <p>• <strong>流年主軸（${ganGod}年）：</strong>${tenGodAdvice[ganGod] || ''}</p>
+                    ${branchNotes.length > 0
+                        ? branchNotes.map(n => `<p>• ${n}</p>`).join('')
+                        : `<p>• <strong>原局宮位感應：</strong>流年「${yrGz}」與您本命四柱無劇烈刑沖，整體氣場平順推進，可按部就班落實年度目標。</p>`
+                    }
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 5. 輔助功能（範例、提示訊息、複製報告）
+        // ==========================================
+        function setDemoData() {
+            document.getElementById('userName').value = '筱惠';
+            document.getElementById('gender').value = '0';
+            document.getElementById('birthDate').value = '1992-08-15';
+            document.getElementById('birthHour').value = '10';
+            runBaziCalculation();
+            showStatus('已載入範例生辰並完成八字量化排盤！');
+        }
+
+        function showStatus(msg) {
+            const box = document.getElementById('statusMessage');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 3500);
+        }
+
+        function hideStatus() {
+            document.getElementById('statusMessage').classList.add('hidden');
+        }
+
+        function copyReport() {
+            if (!currentAnalysis) return;
+            const { userName, gender, pillars, quant, archFindings } = currentAnalysis;
+            const pStr = pillars.map(p => p.stem ? `${p.name}:${p.stem}${p.branch}` : `${p.name}:未知`).join(' | ');
+            const archStr = archFindings.length > 0 ? archFindings.map(a => a.desc).join('；') : '無明顯夾拱字';
+
+            const reportText = [
+                `【八字命理量化解析報告】`,
+                `命主：${userName} (${gender === 1 ? '乾造' : '坤造'})`,
+                `四柱八字：${pStr}`,
+                `日元屬性：${pillars[2].stem}${STEM_INFO[pillars[2].stem].element} (${quant.status})`,
+                `五行佔比：木${quant.percentages['木']}%、火${quant.percentages['火']}%、土${quant.percentages['土']}%、金${quant.percentages['金']}%、水${quant.percentages['水']}%`,
+                `喜用神：${quant.favorable.join('、')} | 忌神：${quant.unfavorable.join('、')}`,
+                `夾拱暗能量：${archStr}`
+            ].join('\n');
+
+            const textarea = document.createElement('textarea');
+            textarea.value = reportText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btnText = document.getElementById('copyBtnText');
+            btnText.textContent = '已複製到剪貼簿！';
+            setTimeout(() => { btnText.textContent = '複製完整命盤解析報告'; }, 2000);
+        }
+
+        // 綁定表單送出與頁面載入自動執行
+        document.getElementById('baziForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            runBaziCalculation();
+        });
+
+        window.onload = function () {
+            runBaziCalculation();
+        };
+    </script>
+</body>
+</html>
